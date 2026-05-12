@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Airbus Landing Performance Calculator</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #0b1220;
+        color: #e6f1ff;
+        margin: 0;
+        padding: 0;
+    }
+
+    .container {
+        max-width: 900px;
+        margin: auto;
+        padding: 20px;
+    }
+
+    h1 {
+        text-align: center;
+        color: #00d4ff;
+    }
+
+    .card {
+        background: #121a2b;
+        padding: 20px;
+        border-radius: 12px;
+        margin-top: 15px;
+    }
+
+    label {
+        display: block;
+        margin-top: 10px;
+        color: #9ecbff;
+        font-size: 14px;
+    }
+
+    input, select {
+        width: 100%;
+        padding: 10px;
+        margin-top: 5px;
+        border-radius: 8px;
+        border: none;
+        background: #0f1a30;
+        color: white;
+    }
+
+    button {
+        width: 100%;
+        margin-top: 20px;
+        padding: 12px;
+        background: #00d4ff;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background: #00aacc;
+    }
+
+    .result {
+        margin-top: 20px;
+        padding: 15px;
+        border-radius: 10px;
+        background: #0f1a30;
+    }
+
+    .safe { color: #00ff88; }
+    .warn { color: #ffcc00; }
+    .danger { color: #ff4d4d; }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>✈️ Airbus Landing Performance Calculator</h1>
+
+    <div class="card">
+
+        <label>Aircraft Type</label>
+        <select id="aircraft">
+            <option value="A220-100">Airbus A220-100</option>
+            <option value="A220-300">Airbus A220-300</option>
+
+            <option value="A300-600">Airbus A300-600</option>
+            <option value="A310-300">Airbus A310-300</option>
+
+            <option value="A318">Airbus A318</option>
+            <option value="A319">Airbus A319</option>
+            <option value="A320">Airbus A320</option>
+            <option value="A321">Airbus A321</option>
+
+            <option value="A330-200">Airbus A330-200</option>
+            <option value="A330-300">Airbus A330-300</option>
+
+            <option value="A340-300">Airbus A340-300</option>
+            <option value="A340-600">Airbus A340-600</option>
+
+            <option value="A350-900">Airbus A350-900</option>
+            <option value="A350-1000">Airbus A350-1000</option>
+
+            <option value="A380">Airbus A380-800</option>
+
+            <option value="BELUGA">Airbus Beluga (A300-600ST)</option>
+        </select>
+
+        <label>Landing Weight (kg)</label>
+        <input type="number" id="weight" value="60000"/>
+
+        <label>Wind Speed (kt)</label>
+        <input type="number" id="windSpeed" value="10"/>
+
+        <label>Wind Direction (deg)</label>
+        <input type="number" id="windDir" value="90"/>
+
+        <label>Runway Heading (deg)</label>
+        <input type="number" id="runwayHeading" value="90"/>
+
+        <label>Temperature (°C)</label>
+        <input type="number" id="temp" value="25"/>
+
+        <label>QNH (hPa)</label>
+        <input type="number" id="qnh" value="1013"/>
+
+        <label>Runway Length (m)</label>
+        <input type="number" id="runwayLength" value="2500"/>
+
+        <button onclick="calculate()">Calculate</button>
+
+        <div id="result" class="result"></div>
+    </div>
+</div>
+
+<script>
+const aircraftDB = {
+    "A220-100": 1300,
+    "A220-300": 1350,
+
+    "A300-600": 1800,
+    "A310-300": 1700,
+
+    "A318": 1400,
+    "A319": 1450,
+    "A320": 1500,
+    "A321": 1600,
+
+    "A330-200": 1900,
+    "A330-300": 1950,
+
+    "A340-300": 2000,
+    "A340-600": 2100,
+
+    "A350-900": 2000,
+    "A350-1000": 2100,
+
+    "A380": 2500,
+
+    "BELUGA": 2200
+};
+
+function calculate() {
+
+    let aircraft = document.getElementById("aircraft").value;
+    let base = aircraftDB[aircraft];
+
+    let weight = parseFloat(document.getElementById("weight").value);
+    let windSpeed = parseFloat(document.getElementById("windSpeed").value);
+    let windDir = parseFloat(document.getElementById("windDir").value);
+    let runwayHeading = parseFloat(document.getElementById("runwayHeading").value);
+    let temp = parseFloat(document.getElementById("temp").value);
+    let qnh = parseFloat(document.getElementById("qnh").value);
+    let runwayLength = parseFloat(document.getElementById("runwayLength").value);
+
+    let angle = Math.abs(windDir - runwayHeading) * Math.PI / 180;
+
+    let headwind = windSpeed * Math.cos(angle);
+    let crosswind = windSpeed * Math.sin(angle);
+
+    let weightFactor = weight / 60000;
+    let tempFactor = 1 + ((temp - 15) * 0.01);
+    let pressureFactor = 1 + ((1013 - qnh) * 0.001);
+    let windFactor = 1 - (headwind * 0.02);
+    let crossFactor = 1 + (Math.abs(crosswind) * 0.005);
+
+    let landingDistance =
+        base *
+        weightFactor *
+        tempFactor *
+        pressureFactor *
+        windFactor *
+        crossFactor;
+
+    landingDistance = Math.max(landingDistance, base * 0.8);
+
+    let margin = runwayLength - landingDistance;
+
+    let status = "";
+    let color = "";
+
+    if (margin > 500) {
+        status = "🟢 SAFE";
+        color = "safe";
+    } else if (margin > 0) {
+        status = "🟡 MARGINAL";
+        color = "warn";
+    } else {
+        status = "🔴 UNSAFE";
+        color = "danger";
+    }
+
+    document.getElementById("result").innerHTML = `
+        <h2 class="${color}">${status}</h2>
+        <p><b>Aircraft:</b> ${aircraft}</p>
+        <p><b>Required Landing Distance:</b> ${landingDistance.toFixed(0)} m</p>
+        <p><b>Runway Available:</b> ${runwayLength} m</p>
+        <p><b>Safety Margin:</b> ${margin.toFixed(0)} m</p>
+        <hr/>
+        <p><b>Headwind:</b> ${headwind.toFixed(1)} kt</p>
+        <p><b>Crosswind:</b> ${crosswind.toFixed(1)} kt</p>
+    `;
+}
+</script>
+
+</body>
+</html>
